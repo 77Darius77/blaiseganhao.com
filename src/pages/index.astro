@@ -2,48 +2,596 @@
 import BaseHead from '../components/BaseHead.astro';
 import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
-import { SITE_DESCRIPTION, SITE_TITLE } from '../consts';
+import { SITE_TITLE, SITE_DESCRIPTION } from '../consts';
+import { getCollection } from 'astro:content';
+import FormattedDate from '../components/FormattedDate.astro';
+
+const posts = (await getCollection('blog')).sort(
+	(a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+).slice(0, 5);
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="fr">
 	<head>
 		<BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
+		<style>
+			/* Ambient Glow Background */
+			.ambient-glow {
+				position: fixed;
+				top: -200px;
+				left: 50%;
+				transform: translateX(-50%);
+				width: 800px;
+				height: 800px;
+				background: radial-gradient(circle, rgba(34, 211, 238, 0.08) 0%, rgba(13, 15, 18, 0) 70%);
+				pointer-events: none;
+				z-index: -1;
+				animation: pulseGlow 8s ease-in-out infinite alternate;
+			}
+			.ambient-glow-amber {
+				position: fixed;
+				top: 10%;
+				left: -20%;
+				width: 600px;
+				height: 800px;
+				background: radial-gradient(circle, rgba(234, 179, 8, 0.04) 0%, rgba(13, 15, 18, 0) 70%);
+				pointer-events: none;
+				z-index: -1;
+				animation: pulseGlow 12s ease-in-out infinite alternate-reverse;
+			}
+			@keyframes pulseGlow {
+				0% { opacity: 0.5; transform: translateX(-50%) scale(0.9); }
+				100% { opacity: 1; transform: translateX(-50%) scale(1.1); }
+			}
+
+			.hero {
+				margin: 4em 0 5em 0;
+				padding-bottom: 4em;
+				border-bottom: 1px dashed var(--bg-color-light);
+				position: relative;
+			}
+			.tagline {
+				font-size: 1.3em;
+				color: var(--text-muted);
+				max-width: 600px;
+				margin-top: 1em;
+				line-height: 1.6;
+				animation: fadeIn 2s ease-out forwards;
+				opacity: 0;
+				animation-delay: 0.5s;
+			}
+			
+			.sys-status {
+				margin-top: 2em;
+				display: inline-flex;
+				align-items: center;
+				border: 1px solid rgba(34, 211, 238, 0.3);
+				padding: 0.5em 1em;
+				border-radius: 4px;
+				color: var(--accent);
+				background: rgba(34, 211, 238, 0.05);
+				animation: fadeIn 2s ease-out forwards;
+				opacity: 0;
+				animation-delay: 1s;
+				box-shadow: 0 0 15px rgba(34, 211, 238, 0.1);
+			}
+			.blinking-cursor {
+				display: inline-block;
+				width: 8px;
+				height: 1em;
+				background: var(--accent);
+				margin-left: 8px;
+				animation: blink 1s step-end infinite;
+			}
+			@keyframes blink { 50% { opacity: 0; } }
+			@keyframes fadeIn { to { opacity: 1; } }
+
+			/* Posts List */
+			.post-list {
+				list-style: none;
+				padding: 0;
+				display: flex;
+				flex-direction: column;
+				gap: 1.5em;
+			}
+			
+			/* Spotlight Effect Box */
+			.post-card {
+				position: relative;
+				border-radius: 8px;
+				padding: 1px; /* The border width */
+				background: var(--bg-color-light);
+				overflow: hidden;
+				transition: transform 0.3s ease;
+			}
+			.post-card:hover {
+				transform: translateY(-2px);
+			}
+			.post-card::before {
+				content: "";
+				position: absolute;
+				top: var(--y, 0px);
+				left: var(--x, 0px);
+				width: 500px;
+				height: 500px;
+				background: radial-gradient(circle, rgba(34, 211, 238, 0.4) 0%, transparent 60%);
+				transform: translate(-50%, -50%);
+				opacity: 0;
+				transition: opacity 0.3s;
+				pointer-events: none;
+			}
+			.post-card:hover::before {
+				opacity: 1;
+			}
+			
+			/* Inner content of the post to mask the inside of the spotlight (so it acts like a border) */
+			.post-card-inner {
+				position: relative;
+				background: var(--bg-color); /* Match body background */
+				border-radius: 7px;
+				padding: 3em 2.5em;
+				z-index: 1;
+				display: flex;
+				flex-direction: column;
+			}
+			
+			.post-link {
+				text-decoration: none;
+				border: none;
+				display: block;
+			}
+			.post-link:hover {
+				background: transparent;
+				border: none;
+			}
+			.post-title {
+				margin: 0 0 0.5em 0;
+				color: var(--text-main);
+				font-size: 2em;
+				transition: color 0.2s ease;
+			}
+			.post-link:hover .post-title {
+				color: #fff;
+			}
+			.post-meta {
+				display: flex;
+				gap: 1.5em;
+				color: var(--accent);
+				margin-bottom: 1.5em;
+				opacity: 0.9;
+			}
+
+			@media (max-width: 768px) {
+				.post-card-inner { padding: 2em 1.5em; }
+			}
+		</style>
 	</head>
 	<body>
+		<!-- Palimpseste canvas — inscriptions cachées révélées par le spotlight -->
+		<canvas id="palimpseste" style="
+			position: fixed; inset: 0;
+			width: 100%; height: 100%;
+			pointer-events: none;
+			z-index: 0;
+		"></canvas>
+		<div class="ambient-glow"></div>
+		<div class="ambient-glow-amber"></div>
 		<Header />
 		<main>
-			<h1>🧑‍🚀 Hello, Astronaut!</h1>
-			<p>
-				Welcome to the official <a href="https://astro.build/">Astro</a> blog starter template. This template
-				serves as a lightweight, minimally-styled starting point for anyone looking to build a personal
-				website, blog, or portfolio with Astro.
-			</p>
-			<p>
-				This template comes with a few integrations already configured in your
-				<code>astro.config.mjs</code> file. You can customize your setup with
-				<a href="https://astro.build/integrations">Astro Integrations</a> to add tools like Tailwind,
-				React, or Vue to your project.
-			</p>
-			<p>Here are a few ideas on how to get started with the template:</p>
-			<ul>
-				<li>Edit this page in <code>src/pages/index.astro</code></li>
-				<li>Edit the site header items in <code>src/components/Header.astro</code></li>
-				<li>Add your name to the footer in <code>src/components/Footer.astro</code></li>
-				<li>Check out the included blog posts in <code>src/content/blog/</code></li>
-				<li>Customize the blog post page layout in <code>src/layouts/BlogPost.astro</code></li>
-			</ul>
-			<p>
-				Have fun! If you get stuck, remember to
-				<a href="https://docs.astro.build/">read the docs</a>
-				or <a href="https://astro.build/chat">join us on Discord</a> to ask questions.
-			</p>
-			<p>
-				Looking for a blog template with a bit more personality? Check out
-				<a href="https://github.com/Charca/astro-blog-template">astro-blog-template</a>
-				by <a href="https://twitter.com/Charca">Maxi Ferreira</a>.
-			</p>
+			<section class="hero">
+				<h1 id="hero-title" style="font-size: 4.5em; margin-bottom: 0; line-height: 1.1;" data-text="Humanités Augmentées.">_</h1>
+				<p class="tagline">Explorations transversales et pensées à contre-courant. Réflexions menées par l'humain et synthétisées avec l'assistance des réseaux neuronaux.</p>
+				<div class="sys-status mono-text">
+					>_SYS.READY <span class="blinking-cursor"></span>
+				</div>
+			</section>
+
+			<section>
+				<h2 class="mono-text" style="font-size: 1.1em; color: var(--text-muted); margin-bottom: 2em;">// RECENT_UPLOADS</h2>
+				<ul class="post-list" id="cards-container">
+					{
+						posts.map((post) => (
+							<li>
+								<a href={`/blog/${post.id}/`} class="post-link">
+									<div class="post-card">
+										<article class="post-card-inner">
+											<div class="post-meta mono-text">
+												>_ <FormattedDate date={post.data.pubDate} />
+											</div>
+											<div class="post-content">
+												<h3 class="post-title">{post.data.title}</h3>
+												<p style="margin:0; font-size: 1.15em; color: var(--text-muted); line-height: 1.6;">{post.data.description}</p>
+											</div>
+										</article>
+									</div>
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</section>
 		</main>
 		<Footer />
+
+		<script>
+			// 1. Scramble Decode Animation for Hero Title
+			function decodeText(element) {
+				if (element.hasAttribute('data-decoded')) return; // execution une seule fois
+				element.setAttribute('data-decoded', 'true');
+
+				const final = element.getAttribute('data-text');
+				const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%&*<>';
+				let iteration = 0;
+				let interval = setInterval(() => {
+					element.innerText = final.split('')
+						.map((letter, index) => {
+							if (letter === ' ' || letter === '\n') return letter;
+							if (index < iteration) return final[index];
+							return chars[Math.floor(Math.random() * chars.length)];
+						})
+						.join('');
+
+					if (iteration >= final.length) {
+						clearInterval(interval);
+						// Re inject with the two lines style
+						element.innerHTML = "Humanités<br/><span style='color: var(--text-muted); line-height: 0.9;'>Augmentées.</span>";
+					}
+					iteration += 1/3; 
+				}, 40);
+			}
+
+			function initEffects() {
+				const title = document.getElementById('hero-title');
+				if(title) decodeText(title);
+
+				// 2. Spotlight Hover Effect tracking
+				const cards = document.querySelectorAll('.post-card');
+				cards.forEach((card) => {
+					(card as HTMLElement).addEventListener('mousemove', (e: MouseEvent) => {
+						const rect = card.getBoundingClientRect();
+						const x = e.clientX - rect.left;
+						const y = e.clientY - rect.top;
+						(card as HTMLElement).style.setProperty('--x', `${x}px`);
+						(card as HTMLElement).style.setProperty('--y', `${y}px`);
+					});
+				});
+			}
+
+			// Run when ViewTransition is done or page loaded
+			document.addEventListener('astro:page-load', initEffects);
+		</script>
+
+		<!-- ═══════════════════════════════════════════════════
+		     PALIMPSESTE — Inscriptions cachées révélées par la lanterne
+		     ═══════════════════════════════════════════════════ -->
+		<script>
+		(function () {
+			const canvas = document.getElementById('palimpseste');
+			if (!canvas) return;
+			const ctx = canvas.getContext('2d');
+
+			// ── Configuration ──────────────────────────────────────────────
+			const SPOT_R        = 220;   // rayon du spotlight (px)
+			const BASE_ALPHA    = 0.028; // opacité hors spotlight
+			const REVEAL_ALPHA  = 0.72;  // opacité au centre du spotlight
+			const AMBER         = '#f59e0b';
+			const GREY          = '#9ca3af';
+			const CYAN_DIM      = '#22d3ee';
+
+			// ── Contenu caché — fragments de connaissance dissimulée ───────
+			const INSCRIPTIONS = [
+				// ── Fragments de prose ──────────────────────────────────────────
+				{ text: 'La vérité est dans les failles du consensus',         font: 'Playfair Display', size: 14, color: GREY    },
+				{ text: "Toute carte dissimule autant qu'elle révèle",         font: 'Playfair Display', size: 14, color: GREY    },
+				{ text: "L'hérésie d'hier est l'orthodoxie de demain",         font: 'Playfair Display', size: 13, color: GREY    },
+				{ text: 'Les archives brûlent, la mémoire résiste',            font: 'Playfair Display', size: 13, color: GREY    },
+				{ text: "Ce que l'on nomme progrès n'est qu'oubli",            font: 'Playfair Display', size: 13, color: GREY    },
+				{ text: 'Sous le bruit, le signal demeure',                    font: 'Playfair Display', size: 13, color: GREY    },
+				{ text: 'Tout consensus cache une voix réduite au silence',    font: 'Playfair Display', size: 13, color: GREY    },
+				{ text: 'Le doute est le commencement de la sagesse',          font: 'Playfair Display', size: 13, color: GREY    },
+				{ text: "Ce qui est évident mérite d'être questionné",         font: 'Playfair Display', size: 13, color: GREY    },
+				{ text: 'La connaissance dissidente est la connaissance réelle', font: 'Playfair Display', size: 12, color: GREY   },
+				{ text: 'Les marges contiennent souvent le centre',            font: 'Playfair Display', size: 13, color: GREY    },
+				{ text: "Ce qu'on ne nomme pas finit par disparaître",         font: 'Playfair Display', size: 12,  color: GREY    },
+				{ text: 'Le silence des vainqueurs est aussi une histoire',    font: 'Playfair Display', size: 12,  color: GREY    },
+				{ text: "Tout savoir naît d'un regard situé",                  font: 'Playfair Display', size: 12,  color: GREY    },
+				{ text: "L'invisible structure le visible",                    font: 'Playfair Display', size: 13, color: GREY    },
+				{ text: "Ce qui fut enfoui attend d'être exhumé",              font: 'Playfair Display', size: 12,  color: GREY    },
+				// ── Citations célèbres ────────────────────────────────────────
+				{ text: '"Le pouvoir est partout ; il vient de partout." — Foucault',           font: 'Playfair Display', size: 10,  color: AMBER    },
+				{ text: '"Chaque génération doit découvrir sa mission." — Fanon',               font: 'Playfair Display', size: 10,  color: AMBER    },
+				{ text: `"L'attention est la plus rare forme de générosité." — Simone Weil`, font: 'Playfair Display', size: 10,  color: AMBER    },
+				{ text: '"Le vieux monde agonise, le nouveau tarde à apparaître." — Gramsci',   font: 'Playfair Display', size: 10,  color: GREY     },
+				{ text: '"La violence symbolique est la plus douce des violences." — Bourdieu', font: 'Playfair Display', size: 10,  color: GREY     },
+				{ text: '"Ma bouche sera la bouche des malheurs sans voix." — Césaire',         font: 'Playfair Display', size: 10,  color: AMBER    },
+				{ text: `"Le langage est la maison de l'Être." — Heidegger`, font: 'Playfair Display', size: 10,  color: GREY     },
+				{ text: '"On ne naît pas femme, on le devient." — Simone de Beauvoir',          font: 'Playfair Display', size: 10,  color: CYAN_DIM },
+				{ text: `"L'enfer, c'est les autres." — Sartre`, font: 'Playfair Display', size: 12,  color: GREY     },
+				// ── Citations moins connues — pensées du monde ───────────────
+				{ text: '"Je suis parce que nous sommes." — Ubuntu, proverbe zoulou',           font: 'Playfair Display', size: 12,  color: AMBER    },
+				{ text: '"Le vide est la mère de dix mille choses." — Laozi',                   font: 'Playfair Display', size: 10,  color: AMBER    },
+				{ text: '"Ce que tu cherches te cherche aussi." — Rumi',                        font: 'Playfair Display', size: 12,  color: AMBER    },
+				{ text: '"La connaissance sans action est une folie." — Al-Ghazali',            font: 'Playfair Display', size: 10,  color: GREY     },
+				{ text: `"L'histoire est la science des sociétés humaines." — Ibn Khaldun`, font: 'Playfair Display', size: 10,  color: AMBER    },
+				{ text: '"Le vide est la condition de toute possibilité." — Nāgārjuna',         font: 'Playfair Display', size: 10,  color: CYAN_DIM },
+				{ text: '"Soyez étonnés de tout, car tout est mystère." — Ibn Arabi',           font: 'Playfair Display', size: 10,  color: AMBER    },
+				{ text: '"Nul ne peut baigner deux fois dans le même fleuve." — Héraclite',     font: 'Playfair Display', size: 10,  color: GREY     },
+				{ text: `"Savoir que l'on ne sait pas, c'est cela la sagesse." — Confucius`, font: 'Playfair Display', size: 10,  color: AMBER    },
+				{ text: '"Le monde réel est plus étrange que le monde imaginé." — Borges',      font: 'Playfair Display', size: 10,  color: CYAN_DIM },
+				{ text: '"Celui qui ne connaît qu\'une culture n\'en connaît aucune." — Needham', font: 'Playfair Display', size: 10, color: GREY   },
+				{ text: '"La Nature est un temple aux vivants piliers." — Baudelaire',           font: 'Playfair Display', size: 10,  color: GREY     },
+				{ text: `"L'univers n'est pas obligé d'avoir du sens pour toi." — Asimov`, font: 'Playfair Display', size: 10,  color: CYAN_DIM },
+				// ── Mots-clés thématiques ─────────────────────────────────────
+				{ text: 'épistémologie',   font: 'Fira Code', size: 16, color: AMBER    },
+				{ text: 'herméneutique',   font: 'Fira Code', size: 14, color: AMBER    },
+				{ text: 'palimpseste',     font: 'Fira Code', size: 17, color: AMBER    },
+				{ text: 'paradigme',       font: 'Fira Code', size: 16, color: CYAN_DIM },
+				{ text: 'contre-récit',    font: 'Fira Code', size: 16, color: CYAN_DIM },
+				{ text: 'Ubuntu',          font: 'Fira Code', size: 18, color: AMBER    },
+				{ text: 'Wu Wei',          font: 'Fira Code', size: 18, color: AMBER    },
+				{ text: 'Dhamma',          font: 'Fira Code', size: 17, color: AMBER    },
+				{ text: 'déconstruction',  font: 'Fira Code', size: 14, color: CYAN_DIM },
+				{ text: 'heuristique',     font: 'Fira Code', size: 14, color: AMBER    },
+				{ text: 'stratigraphie',   font: 'Fira Code', size: 14, color: GREY     },
+				{ text: 'mnémosyne',       font: 'Fira Code', size: 16, color: AMBER    },
+				{ text: 'rhizome',         font: 'Fira Code', size: 17, color: CYAN_DIM },
+				{ text: 'archéologie',     font: 'Fira Code', size: 16, color: GREY     },
+				{ text: 'biais cognitif',  font: 'Fira Code', size: 14, color: CYAN_DIM },
+				{ text: 'décolonisation',  font: 'Fira Code', size: 16, color: AMBER    },
+				{ text: 'subalterne',      font: 'Fira Code', size: 14, color: GREY     },
+				{ text: 'post-colonial',   font: 'Fira Code', size: 14, color: CYAN_DIM },
+				{ text: 'ontologie',       font: 'Fira Code', size: 16, color: AMBER    },
+				{ text: 'dialectique',     font: 'Fira Code', size: 14, color: GREY     },
+				{ text: 'altérité',        font: 'Fira Code', size: 16, color: CYAN_DIM },
+				{ text: 'cosmogonie',      font: 'Fira Code', size: 14, color: AMBER    },
+				{ text: 'syncrétisme',     font: 'Fira Code', size: 14, color: GREY     },
+				{ text: 'tao',             font: 'Fira Code', size: 20, color: AMBER    },
+				{ text: 'māyā',            font: 'Fira Code', size: 17, color: CYAN_DIM },
+				{ text: 'umwelt',          font: 'Fira Code', size: 14, color: GREY     },
+				{ text: 'gnose',           font: 'Fira Code', size: 17, color: AMBER    },
+				{ text: 'apophase',        font: 'Fira Code', size: 14, color: GREY     },
+				{ text: 'noosphère',       font: 'Fira Code', size: 16, color: CYAN_DIM },
+				{ text: 'sémiologie',      font: 'Fira Code', size: 14, color: AMBER    },
+				{ text: 'entropie',        font: 'Fira Code', size: 14, color: GREY     },
+				{ text: 'kintsugi',        font: 'Fira Code', size: 17, color: AMBER    },
+				{ text: 'wabi-sabi',       font: 'Fira Code', size: 16, color: GREY     },
+				{ text: 'lacune',          font: 'Fira Code', size: 14, color: AMBER    },
+				{ text: 'crypte',          font: 'Fira Code', size: 16, color: GREY     },
+				{ text: 'synapse',         font: 'Fira Code', size: 14, color: CYAN_DIM },
+				// ── Symboles ────────────────────────────────────────────────────
+				{ text: '✦',  font: 'serif', size: 23, color: AMBER    },
+				{ text: '◈',  font: 'serif', size: 21, color: AMBER    },
+				{ text: '⊕',  font: 'serif', size: 26, color: GREY     },
+				{ text: '✧',  font: 'serif', size: 18, color: GREY     },
+				{ text: '∞',  font: 'serif', size: 29, color: CYAN_DIM },
+				{ text: '◉',  font: 'serif', size: 21, color: AMBER    },
+				{ text: '△',  font: 'serif', size: 23, color: GREY     },
+				{ text: '☽',  font: 'serif', size: 26, color: AMBER    },
+				{ text: '✴',  font: 'serif', size: 20, color: CYAN_DIM },
+				{ text: '⊞',  font: 'serif', size: 22, color: GREY     },
+				{ text: '⌘',  font: 'serif', size: 23, color: AMBER    },
+				{ text: '◬',  font: 'serif', size: 21, color: GREY     },
+				{ text: '⟁',  font: 'serif', size: 25, color: CYAN_DIM },
+				{ text: '⊛',  font: 'serif', size: 22, color: AMBER    },
+				{ text: '✺',  font: 'serif', size: 20, color: GREY     },
+				{ text: '⌬',  font: 'serif', size: 23, color: AMBER    },
+				{ text: '⊗',  font: 'serif', size: 21, color: CYAN_DIM },
+				{ text: '◯',  font: 'serif', size: 26, color: GREY     },
+				{ text: '⧖',  font: 'serif', size: 22, color: CYAN_DIM },
+				{ text: '☿',  font: 'serif', size: 23, color: AMBER    },
+				{ text: '⊹',  font: 'serif', size: 21, color: GREY     },
+				{ text: '✵',  font: 'serif', size: 20, color: AMBER    },
+				{ text: '⌖',  font: 'serif', size: 22, color: CYAN_DIM },
+			];
+			// ── RNG (seed aléatoire → positions différentes à chaque visite) ────
+			let _seed = (Date.now() ^ (Math.random() * 0x100000000 >>> 0)) >>> 0;
+			function rng() {
+				_seed = (_seed * 1664525 + 1013904223) & 0xffffffff;
+				return (_seed >>> 0) / 0xffffffff;
+			}
+
+			// ── Éléments placés (coordonnées proportionnelles 0-1) ─────────
+			let elements = [];
+			let topoLines = [];
+
+			function generateLayout() {
+				// 80 % des inscriptions affichées (filtre ~20 %)
+				elements = INSCRIPTIONS
+					.map(ins => ({
+						...ins,
+						xr:    0.02 + rng() * 0.96,
+						yr:    0.02 + rng() * 0.96,
+						angle: (rng() - 0.5) * 0.25,
+						vxr:   (rng() - 0.5) * 0.0000336,
+						vyr:   (rng() - 0.5) * 0.0000168,
+						phase: rng() * Math.PI * 2,
+						keep:  rng(),                       // tirage pour le filtre
+					}))
+					.filter(el => el.keep > 0.20);        // garde 80 %
+
+				// Lignes topographiques — 16 pts + params de vague sinusoïdale
+				topoLines = Array.from({ length: 20 }, () => {
+					const yr = rng();
+					const pts = Array.from({ length: 16 }, (_, i) => ({
+						xr:   i / 15,
+						yOff: (rng() - 0.5) * 0.04,
+					}));
+					return {
+						yr, pts,
+						color:   rng() > 0.5 ? AMBER : GREY,
+						freq:    0.00025 + rng() * 0.00035, // vitesse d'oscillation
+						amp:     0.006  + rng() * 0.012,    // amplitude (ratio canvas H)
+						waveLen: 0.25   + rng() * 0.50,     // longueur d'onde (ratio W)
+						phase:   rng() * Math.PI * 2,       // déphasage individuel
+					};
+				});
+			}
+
+			generateLayout();
+
+			// ── Coordonnées réelles (recalculées au resize) ────────────────
+			let W = 0, H = 0;
+			let placed = [];
+			let topoResolved = [];
+
+			function resolve() {
+				W = canvas.width  = window.innerWidth;
+				H = canvas.height = window.innerHeight;
+
+				placed = elements.map(e => ({
+					...e,
+					x:  e.xr  * W,
+					y:  e.yr  * H,
+					vx: e.vxr * W,   // vitesse en pixels/frame
+					vy: e.vyr * H,
+				}));
+
+				topoResolved = topoLines.map(l => ({
+					...l,
+					y: l.yr * H,
+					pts: l.pts.map(p => ({
+						x: p.xr * W,
+						y: l.yr * H + p.yOff * H,
+					})),
+				}));
+			}
+
+			resolve();
+
+			// ── Smooth spotlight position (lerp) ───────────────────────────
+			let targetX = -9999, targetY = -9999;
+			let spotX   = -9999, spotY   = -9999;
+			const LERP  = 0.10; // vitesse de suivi (0 = figé, 1 = instantané)
+
+			// ── Opacité révélée (smoothstep + respiration temporelle) ─────────
+			let animTime = 0;
+			function revealAlpha(ex, ey, phase) {
+				const dx      = ex - spotX;
+				const dy      = ey - spotY;
+				const dist    = Math.sqrt(dx * dx + dy * dy);
+				const t       = Math.max(0, 1 - dist / SPOT_R);
+				const spot    = t * t * (3 - 2 * t); // smoothstep
+				// Respiration individuelle : chaque élément pulse à son rythme
+				const breath  = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(animTime * 0.0006 + (phase || 0)));
+				const base    = BASE_ALPHA * breath;
+				return base + spot * (REVEAL_ALPHA - base);
+			}
+
+			// ── Dessin ─────────────────────────────────────────────────────
+			function draw() {
+				ctx.clearRect(0, 0, W, H);
+
+				// 1. Halo de lumière ambrée (la lanterne elle-même)
+				if (spotX > -1000) {
+					const grd = ctx.createRadialGradient(spotX, spotY, 0, spotX, spotY, SPOT_R * 1.6);
+					grd.addColorStop(0,    'rgba(245,158,11,0.09)');
+					grd.addColorStop(0.35, 'rgba(245,158,11,0.04)');
+					grd.addColorStop(0.7,  'rgba(245,158,11,0.01)');
+					grd.addColorStop(1,    'rgba(0,0,0,0)');
+					ctx.fillStyle = grd;
+					ctx.fillRect(0, 0, W, H);
+
+					// Légère aberration chromatique au bord du spot
+					const rim = ctx.createRadialGradient(spotX, spotY, SPOT_R * 0.7, spotX, spotY, SPOT_R * 1.05);
+					rim.addColorStop(0, 'rgba(0,0,0,0)');
+					rim.addColorStop(1, 'rgba(34,211,238,0.025)');
+					ctx.fillStyle = rim;
+					ctx.fillRect(0, 0, W, H);
+				}
+
+				// 2. Lignes topographiques — flow sinusoïdal harmonique
+				topoResolved.forEach(line => {
+					const midX  = W / 2;
+					const midY  = line.y;
+					const alpha = revealAlpha(midX, midY) * 0.65;
+					// Calcul des points animés (y sinusoïdal par point)
+					const animated = line.pts.map(p => {
+						const waveArg = (p.x / W) / line.waveLen * Math.PI * 2
+							+ animTime * line.freq * Math.PI * 2
+							+ line.phase;
+						return { x: p.x, y: p.y + Math.sin(waveArg) * line.amp * H };
+					});
+					ctx.save();
+					ctx.globalAlpha = alpha;
+					ctx.strokeStyle = line.color;
+					ctx.lineWidth   = 0.5;
+					ctx.beginPath();
+					// Courbe lisse via midpoints (Catmull-Rom simplifié)
+					ctx.moveTo(animated[0].x, animated[0].y);
+					for (let i = 1; i < animated.length - 1; i++) {
+						const mx = (animated[i].x + animated[i + 1].x) / 2;
+						const my = (animated[i].y + animated[i + 1].y) / 2;
+						ctx.quadraticCurveTo(animated[i].x, animated[i].y, mx, my);
+					}
+					const last = animated[animated.length - 1];
+					ctx.lineTo(last.x, last.y);
+					ctx.stroke();
+					ctx.restore();
+				});
+
+				// 3. Inscriptions cachées (textes & symboles)
+				placed.forEach(el => {
+					const alpha = revealAlpha(el.x, el.y, el.phase);
+					if (alpha < 0.005) return; // skip invisible elements
+
+					ctx.save();
+					ctx.globalAlpha = alpha;
+					ctx.translate(el.x, el.y);
+					if (el.angle) ctx.rotate(el.angle);
+					ctx.fillStyle    = el.color;
+					ctx.font         = `${el.size}px "${el.font}", serif`;
+					ctx.textAlign    = 'center';
+					ctx.textBaseline = 'middle';
+					ctx.fillText(el.text, 0, 0);
+					ctx.restore();
+				});
+			}
+
+			// ── Boucle d'animation (drift + lerp continu) ──────────────────────
+			let running = true;
+			function loop() {
+				if (!running) return;
+				animTime++;
+
+				// Lerp spotlight vers la cible
+				spotX += (targetX - spotX) * LERP;
+				spotY += (targetY - spotY) * LERP;
+
+				// Dérive lente des éléments (ils flottent comme des sédiments)
+				placed.forEach(el => {
+					el.x += el.vx;
+					el.y += el.vy;
+					// Enroulement (wrap) sur les bords avec marge
+					if (el.x < -120)   el.x += W + 240;
+					if (el.x > W + 120) el.x -= W + 240;
+					if (el.y < -60)    el.y += H + 120;
+					if (el.y > H + 60)  el.y -= H + 120;
+				});
+
+				draw(); // toujours redessiner (drift + breathing actifs)
+				requestAnimationFrame(loop);
+			}
+
+			// ── Événements ─────────────────────────────────────────────────
+			document.addEventListener('mousemove', e => {
+				targetX = e.clientX;
+				targetY = e.clientY;
+			});
+
+			document.addEventListener('mouseleave', () => {
+				targetX = -9999;
+				targetY = -9999;
+			});
+
+			window.addEventListener('resize', () => {
+				resolve();
+				draw();
+			});
+
+			// Lancement
+			loop();
+		})();
+		</script>
 	</body>
 </html>

@@ -1,114 +1,310 @@
 ---
-import { Image } from 'astro:assets';
 import { getCollection } from 'astro:content';
 import BaseHead from '../../components/BaseHead.astro';
 import Footer from '../../components/Footer.astro';
 import FormattedDate from '../../components/FormattedDate.astro';
 import Header from '../../components/Header.astro';
-import { SITE_DESCRIPTION, SITE_TITLE } from '../../consts';
+import RightPanel from '../../components/RightPanel.astro';
+import Sidebar from '../../components/Sidebar.astro';
+import { CATEGORIES, SITE_DESCRIPTION, SITE_TITLE } from '../../consts';
 
 const posts = (await getCollection('blog')).sort(
-	(a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+	(a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+);
+
+const usedCategories = CATEGORIES.filter((cat) =>
+	posts.some((p) => p.data.category === cat.name)
 );
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="fr">
 	<head>
-		<BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
+		<BaseHead title={`Archives — ${SITE_TITLE}`} description={SITE_DESCRIPTION} />
 		<style>
-			main {
-				width: 960px;
+			/* ── Layout ──────────────────────────────────────────── */
+			.page-layout {
+				display: flex;
+				align-items: flex-start;
 			}
-			ul {
+			.content-area {
+				flex: 1;
+				min-width: 0;
+			}
+			main {
+				max-width: 880px;
+				margin: 0 auto;
+				padding: 3em 2.5em 4em;
+			}
+
+			/* ── Page header ─────────────────────────────────────── */
+			.page-header {
+				margin-bottom: 2.5em;
+				padding-bottom: 1.75em;
+				border-bottom: 1px dashed var(--bg-color-light);
+			}
+			.page-header h1 {
+				font-size: 1.5em;
+				margin: 0 0 0.3em 0;
+				color: var(--text-muted);
+			}
+			.page-header .count {
+				color: var(--accent);
+				font-size: 0.8em;
+				opacity: 0.75;
+			}
+
+			/* ── Category filter tabs ────────────────────────────── */
+			.filter-bar {
 				display: flex;
 				flex-wrap: wrap;
-				gap: 2rem;
-				list-style-type: none;
-				margin: 0;
+				gap: 0.5em;
+				margin-bottom: 2.5em;
+			}
+			.filter-btn {
+				font-family: var(--font-mono);
+				font-size: 0.7em;
+				letter-spacing: 0.08em;
+				text-transform: uppercase;
+				padding: 0.35em 0.85em;
+				border: 1px solid var(--bg-color-light);
+				background: transparent;
+				color: var(--text-muted);
+				border-radius: 3px;
+				cursor: pointer;
+				transition: all 0.2s ease;
+			}
+			.filter-btn:hover,
+			.filter-btn.is-active {
+				border-color: var(--accent);
+				color: var(--accent);
+				background: var(--accent-dim);
+			}
+
+			/* ── Post grid ───────────────────────────────────────── */
+			.post-grid {
+				display: grid;
+				grid-template-columns: repeat(2, 1fr);
+				gap: 1.2em;
+				list-style: none;
 				padding: 0;
+				margin: 0;
 			}
-			ul li {
-				width: calc(50% - 1rem);
+			.post-grid li.is-featured {
+				grid-column: 1 / -1;
 			}
-			ul li * {
+			.post-grid li.is-hidden {
+				display: none;
+			}
+
+			/* ── Spotlight card ──────────────────────────────────── */
+			.post-card {
+				position: relative;
+				border-radius: 8px;
+				padding: 1px;
+				background: var(--bg-color-light);
+				overflow: hidden;
+				transition: transform 0.3s ease;
+				height: 100%;
+			}
+			.post-card:hover {
+				transform: translateY(-3px);
+			}
+			.post-card::before {
+				content: '';
+				position: absolute;
+				top: var(--y, 0px);
+				left: var(--x, 0px);
+				width: 500px;
+				height: 500px;
+				background: radial-gradient(circle, rgba(34, 211, 238, 0.35) 0%, transparent 60%);
+				transform: translate(-50%, -50%);
+				opacity: 0;
+				transition: opacity 0.3s;
+				pointer-events: none;
+			}
+			.post-card:hover::before {
+				opacity: 1;
+			}
+			.post-card-inner {
+				background: var(--bg-color);
+				border-radius: 7px;
+				padding: 1.75em 2em;
+				height: 100%;
+				box-sizing: border-box;
+				display: flex;
+				flex-direction: column;
+			}
+			.post-link {
 				text-decoration: none;
-				transition: 0.2s ease;
-			}
-			ul li:first-child {
-				width: 100%;
-				margin-bottom: 1rem;
-				text-align: center;
-			}
-			ul li:first-child img {
-				width: 100%;
-			}
-			ul li:first-child .title {
-				font-size: 2.369rem;
-			}
-			ul li img {
-				margin-bottom: 0.5rem;
-				border-radius: 12px;
-			}
-			ul li a {
+				border: none;
 				display: block;
+				height: 100%;
 			}
-			.title {
+			.post-link:hover {
+				background: transparent;
+				border: none;
+			}
+			.post-meta {
+				display: flex;
+				align-items: center;
+				flex-wrap: wrap;
+				gap: 0.6em;
+				margin-bottom: 0.65em;
+				color: var(--accent);
+				font-size: 0.72em;
+				letter-spacing: 0.05em;
+			}
+			.post-cat-badge {
+				border: 1px solid var(--accent-dim);
+				padding: 0.1em 0.5em;
+				border-radius: 2px;
+				text-transform: uppercase;
+			}
+			.post-title {
+				font-size: 1.4em;
+				margin: 0 0 0.45em 0;
+				color: var(--text-main);
+				line-height: 1.2;
+				transition: color 0.2s;
+			}
+			.post-link:hover .post-title {
+				color: #fff;
+			}
+			.post-desc {
 				margin: 0;
-				color: rgb(var(--black));
-				line-height: 1;
+				color: var(--text-muted);
+				font-size: 0.9em;
+				line-height: 1.65;
+				flex: 1;
 			}
-			.date {
-				margin: 0;
-				color: rgb(var(--gray));
+
+			/* Featured (first visible) post */
+			.post-grid li.is-featured .post-card-inner {
+				padding: 2.25em 2.5em;
 			}
-			ul li a:hover h4,
-			ul li a:hover .date {
-				color: rgb(var(--accent));
+			.post-grid li.is-featured .post-title {
+				font-size: 2em;
 			}
-			ul a:hover img {
-				box-shadow: var(--box-shadow);
-			}
-			@media (max-width: 720px) {
-				ul {
-					gap: 0.5em;
+
+			/* ── Responsive ──────────────────────────────────────── */
+			@media (max-width: 1100px) {
+				:global(.right-panel) {
+					display: none;
 				}
-				ul li {
-					width: 100%;
-					text-align: center;
+			}
+			@media (max-width: 860px) {
+				.post-grid {
+					grid-template-columns: 1fr;
 				}
-				ul li:first-child {
-					margin-bottom: 0;
+				.post-grid li.is-featured {
+					grid-column: auto;
 				}
-				ul li:first-child .title {
-					font-size: 1.563em;
+				main {
+					padding: 2em 1.25em 3em;
 				}
 			}
 		</style>
 	</head>
+
 	<body>
 		<Header />
-		<main>
-			<section>
-				<ul>
-					{
-						posts.map((post) => (
-							<li>
-								<a href={`/blog/${post.id}/`}>
-									{post.data.heroImage && (
-										<Image width={720} height={360} src={post.data.heroImage} alt="" />
-									)}
-									<h4 class="title">{post.data.title}</h4>
-									<p class="date">
-										<FormattedDate date={post.data.pubDate} />
-									</p>
-								</a>
-							</li>
-						))
-					}
-				</ul>
-			</section>
-		</main>
-		<Footer />
+		<div class="page-layout">
+			<Sidebar allPosts={posts} />
+			<div class="content-area">
+				<main>
+					<div class="page-header">
+						<h1 class="mono-text">// ARCHIVES</h1>
+						<p class="count mono-text">
+							&gt;_ {posts.length} transmission{posts.length > 1 ? 's' : ''} indexée{posts.length > 1 ? 's' : ''}
+						</p>
+					</div>
+
+					<div class="filter-bar" id="filter-bar">
+						<button class="filter-btn is-active" data-filter="all">Tout afficher</button>
+						{
+							usedCategories.map((cat) => (
+								<button class="filter-btn" data-filter={cat.name}>
+									{cat.name}
+								</button>
+							))
+						}
+					</div>
+
+					<ul class="post-grid" id="post-grid">
+						{
+							posts.map((post, i) => (
+								<li
+									class={i === 0 ? 'is-featured' : ''}
+									data-category={post.data.category ?? ''}
+								>
+									<a href={`/blog/${post.id}/`} class="post-link">
+										<div class="post-card">
+											<div class="post-card-inner">
+												<div class="post-meta mono-text">
+													<span>
+														&gt;_ <FormattedDate date={post.data.pubDate} />
+													</span>
+													{post.data.category && (
+														<span class="post-cat-badge">{post.data.category}</span>
+													)}
+												</div>
+												<h2 class="post-title">{post.data.title}</h2>
+												<p class="post-desc">{post.data.description}</p>
+											</div>
+										</div>
+									</a>
+								</li>
+							))
+						}
+					</ul>
+				</main>
+				<Footer />
+			</div>
+			<RightPanel allPosts={posts} />
+		</div>
+
+		<script>
+			// ── Spotlight hover effect ────────────────────────────
+			document.querySelectorAll('.post-card').forEach((card) => {
+				(card as HTMLElement).addEventListener('mousemove', (e: MouseEvent) => {
+					const rect = card.getBoundingClientRect();
+					(card as HTMLElement).style.setProperty('--x', `${e.clientX - rect.left}px`);
+					(card as HTMLElement).style.setProperty('--y', `${e.clientY - rect.top}px`);
+				});
+			});
+
+			// ── Category filter ───────────────────────────────────
+			const filterBtns = document.querySelectorAll<HTMLButtonElement>('#filter-bar .filter-btn');
+			const postItems = document.querySelectorAll<HTMLLIElement>('#post-grid li');
+
+			function applyFilter(filter: string) {
+				const visible: HTMLLIElement[] = [];
+				postItems.forEach((item) => {
+					const cat = item.getAttribute('data-category') ?? '';
+					const show = filter === 'all' || cat === filter;
+					item.classList.toggle('is-hidden', !show);
+					if (show) visible.push(item);
+				});
+				// Re-apply featured to first visible item
+				postItems.forEach((i) => i.classList.remove('is-featured'));
+				if (visible.length > 0) visible[0].classList.add('is-featured');
+			}
+
+			filterBtns.forEach((btn) => {
+				btn.addEventListener('click', () => {
+					filterBtns.forEach((b) => b.classList.remove('is-active'));
+					btn.classList.add('is-active');
+					applyFilter(btn.getAttribute('data-filter') ?? 'all');
+				});
+			});
+
+			// Handle ?category= URL param on load
+			const catParam = new URLSearchParams(window.location.search).get('category');
+			if (catParam) {
+				const matchBtn = [...filterBtns].find((b) => b.getAttribute('data-filter') === catParam);
+				if (matchBtn) matchBtn.click();
+			}
+		</script>
 	</body>
 </html>

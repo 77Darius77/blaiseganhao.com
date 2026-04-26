@@ -1,31 +1,39 @@
 ---
-title: 'Using MDX'
-description: 'Lorem ipsum dolor sit amet'
+title: 'Écriture augmentée : le format MDX'
+description: 'Comment MDX permet de combiner prose et composants interactifs dans un même article.'
 pubDate: 'Jun 01 2024'
 heroImage: '../../assets/blog-placeholder-5.jpg'
+category: 'Sciences'
+subcategory: 'Neurosciences'
+tags: ['IA', 'rédaction', 'technologie', 'interactivité', 'méthode']
 ---
 
-This theme comes with the [@astrojs/mdx](https://docs.astro.build/en/guides/integrations-guide/mdx/) integration installed and configured in your `astro.config.mjs` config file. If you prefer not to use MDX, you can disable support by removing the integration from your config file.
+Le format **MDX** est une extension de Markdown qui permet d'incorporer des composants JavaScript directement dans la prose. C'est un outil particulièrement adapté à la vision de ce site : mêler le discours analytique à des représentations interactives.
 
-## Why MDX?
+## Pourquoi MDX ?
 
-MDX is a special flavor of Markdown that supports embedded JavaScript & JSX syntax. This unlocks the ability to [mix JavaScript and UI Components into your Markdown content](https://docs.astro.build/en/guides/integrations-guide/mdx/#mdx-in-astro) for things like interactive charts or alerts.
+Markdown seul est excellent pour la rédaction linéaire, mais il atteint ses limites dès qu'on veut intégrer une visualisation de données, un composant réactif, ou une interface utilisateur enrichie. MDX comble cet écart sans sacrifier la lisibilité du texte brut.
 
-If you have existing content authored in MDX, this integration will hopefully make migrating to Astro a breeze.
+```jsx
+import GrapheInteractif from '../components/GrapheInteractif.astro';
 
-## Example
+## Le paradoxe de Simpson
 
-Here is how you import and use a UI component inside of MDX.  
-When you open this page in the browser, you should see the clickable button below.
+<GrapheInteractif data={paradoxeData} />
 
-import HeaderLink from '../../components/HeaderLink.astro';
+Ce graphe illustre comment une corrélation statistique peut s'inverser
+selon l'agrégation choisie — un biais classique dans l'interprétation
+des données médicales et sociales.
+```
 
-<HeaderLink href="#" onclick="alert('clicked!')">
-	Embedded component in MDX
-</HeaderLink>
+## Avantages pour un blog critique
 
-## More Links
+L'intégration de composants permet de :
 
-- [MDX Syntax Documentation](https://mdxjs.com/docs/what-is-mdx)
-- [Astro Usage Documentation](https://docs.astro.build/en/basics/astro-pages/#markdownmdx-pages)
-- **Note:** [Client Directives](https://docs.astro.build/en/reference/directives-reference/#client-directives) are still required to create interactive components. Otherwise, all components in your MDX will render as static HTML (no JavaScript) by default.
+1. **Montrer, pas seulement décrire** — une visualisation vaut mille mots d'explication
+2. **Rendre le lecteur actif** — les paramètres ajustables impliquent l'intelligence plutôt que de la solliciter passivement
+3. **Citer à la source** — lier directement aux publications originales depuis le texte enrichi
+
+## Configuration
+
+L'intégration `@astrojs/mdx` est activée dans `astro.config.mjs`. Les fichiers `.mdx` coexistent avec les fichiers `.md` dans le dossier `src/content/blog/`.
