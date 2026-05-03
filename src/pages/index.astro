@@ -216,16 +216,16 @@ const posts = (await getCollection('blog')).sort(
 
 		<script>
 			// 1. Scramble Decode Animation for Hero Title
-			function decodeText(element) {
+			function decodeText(element: HTMLElement) {
 				if (element.hasAttribute('data-decoded')) return; // execution une seule fois
 				element.setAttribute('data-decoded', 'true');
 
-				const final = element.getAttribute('data-text');
+				const final = element.getAttribute('data-text') || '';
 				const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%&*<>';
 				let iteration = 0;
 				let interval = setInterval(() => {
 					element.innerText = final.split('')
-						.map((letter, index) => {
+						.map((letter: string, index: number) => {
 							if (letter === ' ' || letter === '\n') return letter;
 							if (index < iteration) return final[index];
 							return chars[Math.floor(Math.random() * chars.length)];
@@ -267,9 +267,10 @@ const posts = (await getCollection('blog')).sort(
 		     ═══════════════════════════════════════════════════ -->
 		<script>
 		(function () {
-			const canvas = document.getElementById('palimpseste');
+			const canvas = document.getElementById('palimpseste') as HTMLCanvasElement;
 			if (!canvas) return;
-			const ctx = canvas.getContext('2d');
+			const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+			if (!ctx) return;
 
 			// ── Configuration ──────────────────────────────────────────────
 			const SPOT_R        = 220;   // rayon du spotlight (px)
@@ -392,8 +393,8 @@ const posts = (await getCollection('blog')).sort(
 			}
 
 			// ── Éléments placés (coordonnées proportionnelles 0-1) ─────────
-			let elements = [];
-			let topoLines = [];
+			let elements: any[] = [];
+			let topoLines: any[] = [];
 
 			function generateLayout() {
 				// 80 % des inscriptions affichées (filtre ~20 %)
@@ -432,8 +433,8 @@ const posts = (await getCollection('blog')).sort(
 
 			// ── Coordonnées réelles (recalculées au resize) ────────────────
 			let W = 0, H = 0;
-			let placed = [];
-			let topoResolved = [];
+			let placed: any[] = [];
+			let topoResolved: any[] = [];
 
 			function resolve() {
 				W = canvas.width  = window.innerWidth;
@@ -450,7 +451,7 @@ const posts = (await getCollection('blog')).sort(
 				topoResolved = topoLines.map(l => ({
 					...l,
 					y: l.yr * H,
-					pts: l.pts.map(p => ({
+					pts: l.pts.map((p: any) => ({
 						x: p.xr * W,
 						y: l.yr * H + p.yOff * H,
 					})),
@@ -466,7 +467,7 @@ const posts = (await getCollection('blog')).sort(
 
 			// ── Opacité révélée (smoothstep + respiration temporelle) ─────────
 			let animTime = 0;
-			function revealAlpha(ex, ey, phase) {
+			function revealAlpha(ex: number, ey: number, phase?: number) {
 				const dx      = ex - spotX;
 				const dy      = ey - spotY;
 				const dist    = Math.sqrt(dx * dx + dy * dy);
@@ -506,7 +507,7 @@ const posts = (await getCollection('blog')).sort(
 					const midY  = line.y;
 					const alpha = revealAlpha(midX, midY) * 0.65;
 					// Calcul des points animés (y sinusoïdal par point)
-					const animated = line.pts.map(p => {
+					const animated = line.pts.map((p: any) => {
 						const waveArg = (p.x / W) / line.waveLen * Math.PI * 2
 							+ animTime * line.freq * Math.PI * 2
 							+ line.phase;
